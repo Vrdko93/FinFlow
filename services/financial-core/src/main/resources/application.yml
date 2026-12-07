@@ -1,0 +1,20 @@
+server:
+  port: 8083
+spring:
+  datasource:
+    url: jdbc:postgresql://db:5432/financial_core
+    username: financial_core
+    password: ${DB_PASSWORD}
+  kafka:
+    bootstrap-servers: kafka:9092
+    consumer:
+      group-id: financial-core
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+    listener:
+      ack-mode: record
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

@@ -1,0 +1,236 @@
+{
+  "realm": "finflow",
+  "enabled": true,
+  "registrationAllowed": false,
+  "bruteForceProtected": true,
+  "sslRequired": "external",
+  "accessTokenLifespan": 300,
+  "roles": {
+    "realm": [
+      {
+        "name": "CUSTOMER",
+        "composite": true,
+        "composites": {
+          "client": {
+            "finflow-api": [
+              "accounts:read",
+              "transfers:create"
+            ]
+          }
+        }
+      },
+      {
+        "name": "AUDITOR",
+        "composite": true,
+        "composites": {
+          "client": {
+            "finflow-api": [
+              "accounts:read"
+            ]
+          }
+        }
+      }
+    ],
+    "client": {
+      "finflow-api": [
+        {
+          "name": "accounts:read"
+        },
+        {
+          "name": "transfers:create"
+        }
+      ],
+      "financial-core-internal": [
+        {
+          "name": "funds:execute"
+        }
+      ]
+    }
+  },
+  "clients": [
+    {
+      "clientId": "finflow-api",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "bearerOnly": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false
+    },
+    {
+      "clientId": "finflow-api-client",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "redirectUris": [
+        "https://oauth.pstmn.io/v1/callback",
+        "https://oauth.pstmn.io/v1/browser-callback"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "protocolMappers": [
+        {
+          "name": "finflow-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "finflow-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "demo-service",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${DEMO_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "protocolMappers": [
+        {
+          "name": "finflow-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "finflow-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "financial-core-internal",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "bearerOnly": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false
+    },
+    {
+      "clientId": "transfer-service",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${TRANSFER_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": true,
+      "protocolMappers": [
+        {
+          "name": "financial-core-internal-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "financial-core-internal",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "smoke-caller",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${SMOKE_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": true,
+      "protocolMappers": [
+        {
+          "name": "finflow-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "finflow-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "alice",
+      "enabled": true,
+      "firstName": "Alice",
+      "lastName": "Demo",
+      "email": "alice@example.invalid",
+      "emailVerified": true,
+      "realmRoles": [
+        "CUSTOMER"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${ALICE_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "id": "11111111-1111-4111-8111-111111111111"
+    },
+    {
+      "username": "auditor",
+      "enabled": true,
+      "firstName": "Auditor",
+      "lastName": "Demo",
+      "email": "auditor@example.invalid",
+      "emailVerified": true,
+      "realmRoles": [
+        "AUDITOR"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${AUDITOR_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "id": "44444444-4444-4444-8444-444444444444"
+    },
+    {
+      "username": "service-account-demo-service",
+      "enabled": true,
+      "serviceAccountClientId": "demo-service",
+      "clientRoles": {
+        "finflow-api": [
+          "accounts:read"
+        ]
+      }
+    },
+    {
+      "username": "service-account-transfer-service",
+      "enabled": true,
+      "serviceAccountClientId": "transfer-service",
+      "clientRoles": {
+        "financial-core-internal": [
+          "funds:execute"
+        ]
+      }
+    },
+    {
+      "username": "service-account-smoke-caller",
+      "enabled": true,
+      "serviceAccountClientId": "smoke-caller",
+      "clientRoles": {
+        "finflow-api": [
+          "transfers:create",
+          "accounts:read"
+        ]
+      },
+      "id": "33333333-3333-4333-8333-333333333333"
+    }
+  ]
+}

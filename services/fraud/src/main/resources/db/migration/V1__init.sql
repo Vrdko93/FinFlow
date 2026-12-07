@@ -1,0 +1,1 @@
+CREATE TABLE cases(id text PRIMARY KEY, decision text NOT NULL, amount numeric(19,2) NOT NULL); CREATE TABLE outbox(id text PRIMARY KEY, topic text NOT NULL, payload text NOT NULL, sent boolean NOT NULL DEFAULT false);

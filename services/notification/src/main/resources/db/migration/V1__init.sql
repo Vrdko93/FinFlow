@@ -1,0 +1,1 @@
+CREATE TABLE notifications(transfer_id text NOT NULL, topic text NOT NULL, payload text NOT NULL, created_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(transfer_id,topic));

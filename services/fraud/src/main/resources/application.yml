@@ -1,0 +1,20 @@
+server:
+  port: 8084
+spring:
+  datasource:
+    url: jdbc:postgresql://db:5432/fraud
+    username: fraud
+    password: ${DB_PASSWORD}
+  kafka:
+    bootstrap-servers: kafka:9092
+    consumer:
+      group-id: fraud
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+    listener:
+      ack-mode: record
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
