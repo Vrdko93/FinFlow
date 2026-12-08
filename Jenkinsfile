@@ -60,12 +60,12 @@ pipeline {
                        '''
 
                        powershell '.\\scripts\\ci\\publish.ps1'
-                   } finally {
+                    } finally {
                        bat(
                            returnStatus: true,
                            script: 'docker logout'
                        )
-                   }
+                    }
                 }
             }
         }
