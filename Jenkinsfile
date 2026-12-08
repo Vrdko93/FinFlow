@@ -45,20 +45,35 @@ pipeline {
                 bat '"C:\\Program Files\\Git\\bin\\bash.exe" scripts/smoke-test.sh'
             }
         }
+
         stage('Publish images') {
             steps {
-                withCredentials([usernamePassword(credentialsId: 'dockerhub-credentials', usernameVariable: 'DOCKERHUB_USERNAME', passwordVariable: 'DOCKERHUB_TOKEN')]) {
-                    try {
-                        bat '''@echo off
-                        echo %DOCKERHUB_TOKEN%| docker login --username "%DOCKERHUB_USERNAME%" --password-stdin
-                        '''
-                        powershell '.\\scripts\\ci\\publish.ps1'
-                    } finally {
-                        bat(returnStatus: true, script: 'docker logout')
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'dockerhub-credentials',
+                        usernameVariable: 'DOCKERHUB_USERNAME',
+                        passwordVariable: 'DOCKERHUB_TOKEN'
+                    )
+                ]) {
+                    script {
+                        try {
+                            bat '''
+                                @echo off
+                                echo %DOCKERHUB_TOKEN%| docker login --username "%DOCKERHUB_USERNAME%" --password-stdin
+                            '''
+
+                            powershell '.\\scripts\\ci\\publish.ps1'
+                        } finally {
+                            bat(
+                                returnStatus: true,
+                                script: 'docker logout'
+                            )
+                        }
                     }
                 }
             }
         }
+
     }
     post {
         always {
