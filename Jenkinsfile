@@ -47,24 +47,14 @@ pipeline {
         }
         stage('Publish images') {
             steps {
-                withCredentials([
-                    usernamePassword(
-                        credentialsId: 'dockerhub-credentials',
-                        usernameVariable: 'DOCKERHUB_USERNAME',
-                        passwordVariable: 'DOCKERHUB_TOKEN'
-                    )
-                ]) {
+                withCredentials([usernamePassword(credentialsId: 'dockerhub-credentials', usernameVariable: 'DOCKERHUB_USERNAME', passwordVariable: 'DOCKERHUB_TOKEN')]) {
                     try {
-                       bat '''@echo off
-                          echo %DOCKERHUB_TOKEN%| docker login --username "%DOCKERHUB_USERNAME%" --password-stdin
-                       '''
-
-                       powershell '.\\scripts\\ci\\publish.ps1'
+                        bat '''@echo off
+                        echo %DOCKERHUB_TOKEN%| docker login --username "%DOCKERHUB_USERNAME%" --password-stdin
+                        '''
+                        powershell '.\\scripts\\ci\\publish.ps1'
                     } finally {
-                       bat(
-                           returnStatus: true,
-                           script: 'docker logout'
-                       )
+                        bat(returnStatus: true, script: 'docker logout')
                     }
                 }
             }
