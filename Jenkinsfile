@@ -46,7 +46,6 @@ pipeline {
             }
         }
         stage('Publish images') {
-            when { expression { env.GIT_BRANCH == 'origin/main' || env.GIT_BRANCH == 'main' } }
             steps {
                 withCredentials([usernamePassword(credentialsId: 'dockerhub-credentials', usernameVariable: 'DOCKERHUB_USERNAME', passwordVariable: 'DOCKERHUB_TOKEN')]) {
                     powershell '.\\scripts\\ci\\publish.ps1'
