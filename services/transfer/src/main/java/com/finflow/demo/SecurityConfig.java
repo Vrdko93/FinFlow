@@ -3,7 +3,6 @@ package com.finflow.demo;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Map;
-
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -29,43 +28,71 @@ class SecurityConfig {
 
     JwtDecoder decoder(String audience) {
         var decoder = NimbusJwtDecoder.withJwkSetUri(JWKS).build();
-        OAuth2TokenValidator<Jwt> aud = jwt -> jwt.getAudience().contains(audience) ? OAuth2TokenValidatorResult.success() : OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "Wrong audience", null));
-        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(JwtValidators.createDefaultWithIssuer(ISSUER), aud));
+        OAuth2TokenValidator<Jwt> aud =
+                jwt ->
+                        jwt.getAudience().contains(audience)
+                                ? OAuth2TokenValidatorResult.success()
+                                : OAuth2TokenValidatorResult.failure(
+                                        new OAuth2Error("invalid_token", "Wrong audience", null));
+        decoder.setJwtValidator(
+                new DelegatingOAuth2TokenValidator<>(
+                        JwtValidators.createDefaultWithIssuer(ISSUER), aud));
         return decoder;
     }
 
     void configure(HttpSecurity http, String audience) throws Exception {
         http.csrf(c -> c.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .oauth2ResourceServer(o -> o.jwt(j -> j.decoder(decoder(audience)).jwtAuthenticationConverter(token -> {
-            var authorities = new ArrayList<SimpleGrantedAuthority>();
-            Map<String, Object> access = token.getClaimAsMap("resource_access");
-            if (access != null
-                    && access.get(audience) instanceof Map<?, ?> client
-                    && client.get("roles") instanceof Collection<?> roles) {
-                for (Object role : roles) {
-                    if (role instanceof String r) {
-                        authorities.add(new SimpleGrantedAuthority(r));
-                    }
-                }
-            }
-            return new JwtAuthenticationToken(token, authorities);
-        })));
+                .oauth2ResourceServer(
+                        o ->
+                                o.jwt(
+                                        j ->
+                                                j.decoder(decoder(audience))
+                                                        .jwtAuthenticationConverter(
+                                                                token -> {
+                                                                    var authorities =
+                                                                            new ArrayList<
+                                                                                    SimpleGrantedAuthority>();
+                                                                    Map<String, Object> access =
+                                                                            token.getClaimAsMap(
+                                                                                    "resource_access");
+                                                                    if (access != null
+                                                                            && access.get(audience)
+                                                                                    instanceof
+                                                                                    Map<?, ?> client
+                                                                            && client.get("roles")
+                                                                                    instanceof
+                                                                                    Collection<?>
+                                                                                                    roles) {
+                                                                        for (Object role : roles) {
+                                                                            if (role
+                                                                                    instanceof
+                                                                                    String r) {
+                                                                                authorities.add(
+                                                                                        new SimpleGrantedAuthority(
+                                                                                                r));
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                    return new JwtAuthenticationToken(
+                                                                            token, authorities);
+                                                                })));
     }
 
     @Bean
     @Order(2)
     SecurityFilterChain publicApi(HttpSecurity http) throws Exception {
         configure(http, "finflow-api");
-        return http.authorizeHttpRequests(a -> a
-                .requestMatchers("/actuator/health")
-                .permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/transfers")
-                .hasAuthority("transfers:create")
-                .requestMatchers(HttpMethod.GET, "/api/transfers/**")
-                .hasAuthority("accounts:read")
-                .anyRequest()
-                .denyAll())
+        return http.authorizeHttpRequests(
+                        a ->
+                                a.requestMatchers("/actuator/health")
+                                        .permitAll()
+                                        .requestMatchers(HttpMethod.POST, "/api/transfers")
+                                        .hasAuthority("transfers:create")
+                                        .requestMatchers(HttpMethod.GET, "/api/transfers/**")
+                                        .hasAuthority("accounts:read")
+                                        .anyRequest()
+                                        .denyAll())
                 .build();
     }
 }

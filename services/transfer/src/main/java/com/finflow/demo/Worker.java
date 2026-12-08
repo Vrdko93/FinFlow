@@ -1,11 +1,9 @@
 package com.finflow.demo;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
@@ -25,7 +23,11 @@ class Worker {
     final String secret;
     final ObjectMapper json;
 
-    Worker(JdbcTemplate jdbcTemplate, Outbox outbox, @Value("${TRANSFER_CLIENT_SECRET}") String clientSecret, ObjectMapper objectMapper) {
+    Worker(
+            JdbcTemplate jdbcTemplate,
+            Outbox outbox,
+            @Value("${TRANSFER_CLIENT_SECRET}") String clientSecret,
+            ObjectMapper objectMapper) {
         db = jdbcTemplate;
         out = outbox;
         secret = clientSecret;
@@ -40,13 +42,14 @@ class Worker {
         // Authenticate as this service, not as the initiating customer.
         var form = new LinkedMultiValueMap<String, String>();
         form.add("grant_type", "client_credentials");
-        var token = http.post()
-                .uri("http://keycloak:8080/realms/finflow/protocol/openid-connect/token")
-                .headers(h -> h.setBasicAuth("transfer-service", secret))
-                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
-                .body(form)
-                .retrieve()
-                .body(Map.class);
+        var token =
+                http.post()
+                        .uri("http://keycloak:8080/realms/finflow/protocol/openid-connect/token")
+                        .headers(h -> h.setBasicAuth("transfer-service", secret))
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .body(form)
+                        .retrieve()
+                        .body(Map.class);
         return http.post()
                 .uri("http://financial-core:8083/internal/" + path)
                 .headers(h -> h.setBearerAuth((String) token.get("access_token")))
@@ -60,7 +63,9 @@ class Worker {
     @Transactional(rollbackFor = Exception.class)
     public void process() {
         // Lock one pending transfer so concurrent workers cannot claim it twice.
-        var rows = db.queryForList("select * from transfers where state='PENDING' order by id limit 1 for update skip locked");
+        var rows =
+                db.queryForList(
+                        "select * from transfers where state='PENDING' order by id limit 1 for update skip locked");
         for (var row : rows) {
             String id = (String) row.get("id");
             var body = new HashMap<String, String>();
@@ -71,7 +76,10 @@ class Worker {
             String next = state.equals("FAILED") ? "FAILED" : "SCREENING";
             db.update("update transfers set state=? where id=?", next, id);
             body.put("state", next);
-            out.add(id + "-initial", state.equals("FAILED") ? "transfer.failed" : "transfer.completed", body);
+            out.add(
+                    id + "-initial",
+                    state.equals("FAILED") ? "transfer.failed" : "transfer.completed",
+                    body);
         }
     }
 
@@ -84,10 +92,22 @@ class Worker {
         if (!"SCREENING".equals(row.get("state"))) {
             return;
         }
-        String state = (String) call("resolve", Map.of("id", id, "decision", (String) message.get("decision"))).get("state");
+        String state =
+                (String)
+                        call(
+                                        "resolve",
+                                        Map.of(
+                                                "id",
+                                                id,
+                                                "decision",
+                                                (String) message.get("decision")))
+                                .get("state");
         db.update("update transfers set state=? where id=?", state, id);
         var event = new HashMap<String, Object>(row);
         event.put("state", state);
-        out.add(id + "-final", state.equals("REVERSED") ? "transfer.reversed" : "transfer.settled", event);
+        out.add(
+                id + "-final",
+                state.equals("REVERSED") ? "transfer.reversed" : "transfer.settled",
+                event);
     }
 }

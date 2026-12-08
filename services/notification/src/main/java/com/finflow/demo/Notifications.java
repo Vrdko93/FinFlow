@@ -1,9 +1,7 @@
 package com.finflow.demo;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-
 import java.util.Map;
-
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.support.KafkaHeaders;
@@ -21,11 +19,18 @@ class Notifications {
         json = objectMapper;
     }
 
-    @KafkaListener(topics = {"transfer.failed", "transfer.settled", "transfer.reversed", "fraud.detected"})
+    @KafkaListener(
+            topics = {"transfer.failed", "transfer.settled", "transfer.reversed", "fraud.detected"})
     @Transactional(rollbackFor = Exception.class)
-    public void notify(String payload, @Header(KafkaHeaders.RECEIVED_TOPIC) String topic) throws Exception {
+    public void notify(String payload, @Header(KafkaHeaders.RECEIVED_TOPIC) String topic)
+            throws Exception {
         String id = (String) json.readValue(payload, Map.class).get("id");
-        if (db.update("insert into notifications(transfer_id,topic,payload) values (?,?,?) on conflict do nothing", id, topic, payload) == 1) {
+        if (db.update(
+                        "insert into notifications(transfer_id,topic,payload) values (?,?,?) on conflict do nothing",
+                        id,
+                        topic,
+                        payload)
+                == 1) {
             System.out.println("Notification " + topic + " transfer=" + id);
         }
     }

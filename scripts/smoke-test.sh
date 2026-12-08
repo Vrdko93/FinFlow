@@ -3,10 +3,11 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 source .env
 if python3 -c 'pass' >/dev/null 2>&1; then PY=python3; else PY=python; fi
-base=http://localhost:8081
+base=${FINFLOW_API_URL:-http://localhost:8081}
+identity=${FINFLOW_IDENTITY_URL:-http://localhost:8080}
 field(){ "$PY" -c "import json,sys; print(json.load(sys.stdin)['$1'])"; }
 for i in {1..90}; do if curl -fsS "$base/actuator/health" >/dev/null 2>&1; then break; fi; sleep 2; done
-token(){ curl -fsS -u "$1:$2" -d grant_type=client_credentials http://localhost:8080/realms/finflow/protocol/openid-connect/token | field access_token; }
+token(){ curl -fsS -u "$1:$2" -d grant_type=client_credentials "$identity/realms/finflow/protocol/openid-connect/token" | field access_token; }
 T=$(token smoke-caller "$SMOKE_CLIENT_SECRET")
 R=$(token demo-service "$DEMO_CLIENT_SECRET")
 I=$(token transfer-service "$TRANSFER_CLIENT_SECRET")
@@ -18,6 +19,7 @@ status 403 -X POST -H "Authorization: Bearer $T" "$base/internal/execute"
 submit(){ curl -fsS -H "Authorization: Bearer $T" -H 'Content-Type: application/json' -H "Idempotency-Key: $1" -d "{\"sender\":\"smoke\",\"receiver\":\"$2\",\"amount\":$3}" "$base/api/transfers" | field id; }
 wait_state(){ local id=$1 expected=$2 state; for i in {1..90}; do state=$(curl -fsS -H "Authorization: Bearer $T" "$base/api/transfers/$id" | field state); if [[ $state == "$expected" ]]; then echo "PASS $expected $id"; return; fi; sleep 1; done; echo "FAIL $id expected $expected got $state"; exit 1; }
 balance(){ curl -fsS -H "Authorization: Bearer $T" "$base/api/accounts" | "$PY" -c 'import json,sys; print(int(json.load(sys.stdin)[0]["balance"]))'; }
+for i in {1..90}; do if start=$(balance 2>/dev/null); then break; fi; sleep 2; done
 start=$(balance)
 [[ $start -ge 6000 ]] || { echo 'Smoke account needs at least 6000; use a fresh demo database'; exit 1; }
 key="smoke-$(date +%s)-$RANDOM"

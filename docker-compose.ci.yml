@@ -1,0 +1,17 @@
+# Requires Docker Compose 2.24.4+ for !override.
+services:
+  keycloak:
+    ports: !override
+      - '127.0.0.1:18080:8080'
+  gateway:
+    ports: !override
+      - '127.0.0.1:18081:8081'
+    image: ${COMPOSE_PROJECT_NAME}-gateway:ci
+  financial-core:
+    image: ${COMPOSE_PROJECT_NAME}-financial-core:ci
+  transfer:
+    image: ${COMPOSE_PROJECT_NAME}-transfer:ci
+  fraud:
+    image: ${COMPOSE_PROJECT_NAME}-fraud:ci
+  notification:
+    image: ${COMPOSE_PROJECT_NAME}-notification:ci

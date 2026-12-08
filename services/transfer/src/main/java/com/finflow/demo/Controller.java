@@ -2,7 +2,6 @@ package com.finflow.demo;
 
 import java.math.BigDecimal;
 import java.util.UUID;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -28,7 +27,10 @@ class Controller {
 
     @PostMapping("/api/transfers")
     @ResponseStatus(HttpStatus.ACCEPTED)
-    Object create(@AuthenticationPrincipal Jwt jwt, @RequestHeader("Idempotency-Key") String key, @RequestBody Request request) {
+    Object create(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestHeader("Idempotency-Key") String key,
+            @RequestBody Request request) {
         if (request.sender() == null
                 || request.receiver() == null
                 || request.amount() == null
@@ -40,8 +42,19 @@ class Controller {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
         String id = UUID.randomUUID().toString();
-        db.update("insert into transfers values (?,?,?,?,?,?, 'PENDING') on conflict(actor,request_key) do nothing", id, jwt.getSubject(), key, request.sender(), request.receiver(), request.amount());
-        var row = db.queryForMap("select * from transfers where actor=? and request_key=?", jwt.getSubject(), key);
+        db.update(
+                "insert into transfers values (?,?,?,?,?,?, 'PENDING') on conflict(actor,request_key) do nothing",
+                id,
+                jwt.getSubject(),
+                key,
+                request.sender(),
+                request.receiver(),
+                request.amount());
+        var row =
+                db.queryForMap(
+                        "select * from transfers where actor=? and request_key=?",
+                        jwt.getSubject(),
+                        key);
         if (!request.sender().equals(row.get("sender"))
                 || !request.receiver().equals(row.get("receiver"))
                 || request.amount().compareTo((BigDecimal) row.get("amount")) != 0) {
@@ -52,7 +65,9 @@ class Controller {
 
     @GetMapping("/api/transfers/{id}")
     Object get(@AuthenticationPrincipal Jwt jwt, @PathVariable String id) {
-        var rows = db.queryForList("select * from transfers where id=? and actor=?", id, jwt.getSubject());
+        var rows =
+                db.queryForList(
+                        "select * from transfers where id=? and actor=?", id, jwt.getSubject());
         if (rows.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
