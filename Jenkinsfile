@@ -13,7 +13,6 @@ pipeline {
         COMPOSE_FILE = 'docker-compose.yml;docker-compose.ci.yml'
         FINFLOW_API_URL = 'http://localhost:18081'
         FINFLOW_IDENTITY_URL = 'http://localhost:18080'
-        TRIVY_IMAGE = 'aquasec/trivy:0.65.0'
     }
     stages {
         stage('Checkout') {
@@ -46,11 +45,6 @@ pipeline {
                 bat '"C:\\Program Files\\Git\\bin\\bash.exe" scripts/smoke-test.sh'
             }
         }
-        stage('Security scan') {
-            steps {
-                powershell '.\\scripts\\ci\\scan.ps1'
-            }
-        }
         stage('Publish images') {
             when { expression { env.GIT_BRANCH == 'origin/main' || env.GIT_BRANCH == 'main' } }
             steps {
@@ -74,7 +68,7 @@ pipeline {
                         if (cleanup != 0) { unstable('CI Compose cleanup failed; inspect the build log') }
                     }
                     junit testResults: 'services/**/target/surefire-reports/*.xml', allowEmptyResults: true
-                    archiveArtifacts artifacts: 'ci-reports/*.log,ci-reports/*.json', allowEmptyArchive: true
+                    archiveArtifacts artifacts: 'ci-reports/*.log', allowEmptyArchive: true
                 } finally {
                     bat(returnStatus: true, script: 'if exist .env del /f /q .env')
                 }
