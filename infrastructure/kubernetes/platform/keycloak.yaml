@@ -1,0 +1,117 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: keycloak
+  namespace: finflow
+spec:
+  selector:
+    app: keycloak
+  ports:
+  - name: http
+    port: 8080
+    targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: keycloak
+  namespace: finflow
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: keycloak
+  template:
+    metadata:
+      labels:
+        app: keycloak
+    spec:
+      containers:
+      - name: keycloak
+        image: quay.io/keycloak/keycloak:26.4.7
+        env:
+        - name: KC_DB
+          value: postgres
+        - name: KC_DB_URL
+          value: jdbc:postgresql://db:5432/keycloak
+        - name: KC_DB_USERNAME
+          value: keycloak
+        - name: KC_DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: finflow-secrets
+              key: KC_DB_PASSWORD
+        - name: KC_BOOTSTRAP_ADMIN_USERNAME
+          value: admin
+        - name: KC_BOOTSTRAP_ADMIN_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: finflow-secrets
+              key: KC_ADMIN_PASSWORD
+        - name: KC_HOSTNAME
+          value: http://localhost:8080
+        - name: KC_HEALTH_ENABLED
+          value: 'true'
+        - name: KC_METRICS_ENABLED
+          value: 'true'
+        - name: ALICE_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: finflow-secrets
+              key: ALICE_PASSWORD
+        - name: AUDITOR_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: finflow-secrets
+              key: AUDITOR_PASSWORD
+        - name: TRANSFER_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: finflow-secrets
+              key: TRANSFER_CLIENT_SECRET
+        - name: SMOKE_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: finflow-secrets
+              key: SMOKE_CLIENT_SECRET
+        - name: DEMO_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: finflow-secrets
+              key: DEMO_CLIENT_SECRET
+        ports:
+        - containerPort: 8080
+        - containerPort: 9000
+        args:
+        - start-dev
+        - --import-realm
+        volumeMounts:
+        - name: realm
+          mountPath: /opt/keycloak/data/import/finflow-realm.json
+          subPath: finflow-realm.json
+          readOnly: true
+        startupProbe:
+          httpGet:
+            path: /health/started
+            port: 9000
+          periodSeconds: 5
+          timeoutSeconds: 5
+          failureThreshold: 90
+        readinessProbe:
+          httpGet:
+            path: /health/ready
+            port: 9000
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 6
+        livenessProbe:
+          httpGet:
+            path: /health/live
+            port: 9000
+          periodSeconds: 15
+          timeoutSeconds: 5
+          failureThreshold: 6
+      volumes:
+      - name: realm
+        configMap:
+          name: keycloak-realm
