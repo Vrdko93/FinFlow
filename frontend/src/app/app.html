@@ -1,43 +1,58 @@
-<div class="shell">
-  <aside id="navigation" [class.open]="menuOpen()">
-    <a class="brand" routerLink="/dashboard" (click)="menuOpen.set(false)">
-      <span class="brand-mark">F</span> FinFlow
-    </a>
-    <p class="nav-label">WORKSPACE</p>
-    <nav aria-label="Main navigation">
-      @for (item of navigation; track item.path) {
-        <a
-          [routerLink]="item.path"
-          routerLinkActive="active"
-          ariaCurrentWhenActive="page"
-          (click)="menuOpen.set(false)"
+@if (auth.authenticated()) {
+  <div class="shell">
+    <aside id="navigation" [class.open]="menuOpen()">
+      <a class="brand" routerLink="/dashboard" (click)="menuOpen.set(false)">
+        <span class="brand-mark">F</span> FinFlow
+      </a>
+      <p class="nav-label">WORKSPACE</p>
+      <nav aria-label="Main navigation">
+        @for (item of navigation(); track item.path) {
+          <a
+            [routerLink]="item.path"
+            routerLinkActive="active"
+            ariaCurrentWhenActive="page"
+            (click)="menuOpen.set(false)"
+          >
+            <span class="material-symbols-outlined" aria-hidden="true">{{ item.icon }}</span>
+            {{ item.label }}
+          </a>
+        }
+      </nav>
+      <div class="sidebar-footer">FinFlow · Secure banking</div>
+    </aside>
+    <div class="workspace">
+      <header>
+        <button
+          mat-button
+          class="menu-toggle"
+          (click)="menuOpen.set(!menuOpen())"
+          [attr.aria-expanded]="menuOpen()"
+          aria-controls="navigation"
         >
-          <span class="material-symbols-outlined" aria-hidden="true">{{ item.icon }}</span>
-          {{ item.label }}
-        </a>
-      }
-    </nav>
-    <div class="sidebar-footer">FinFlow · Development preview</div>
-  </aside>
-  <div class="workspace">
-    <header>
-      <button
-        mat-button
-        class="menu-toggle"
-        (click)="menuOpen.set(!menuOpen())"
-        [attr.aria-expanded]="menuOpen()"
-        aria-controls="navigation"
-      >
-        Menu
-      </button>
-      <span>Personal banking</span>
-      <span class="session">Not authenticated</span>
-    </header>
-    <main id="main-content">
-      <div class="notice">
-        Development preview — authentication and live API access are not connected.
-      </div>
-      <router-outlet />
-    </main>
+          Menu
+        </button>
+        <span>Personal banking</span>
+        <span class="session"
+          >{{ auth.username() }} · {{ auth.auditor() ? 'Auditor' : 'Customer' }}</span
+        >
+        <button mat-button (click)="auth.logout()">Sign out</button>
+      </header>
+      <main id="main-content">
+        <div class="notice">Authentication enabled — live banking data integration is pending.</div>
+        <router-outlet />
+      </main>
+    </div>
   </div>
-</div>
+} @else {
+  <main>
+    <h1>FinFlow</h1>
+    <p>
+      {{
+        auth.error()
+          ? 'Authentication unavailable. Check Keycloak and try again.'
+          : 'Session ended.'
+      }}
+    </p>
+    <button mat-flat-button (click)="retry()">Sign in again</button>
+  </main>
+}

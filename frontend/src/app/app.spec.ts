@@ -1,23 +1,39 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { signal } from '@angular/core';
 import { App } from './app';
-import { routes } from './app.routes';
+import { AuthService } from './core/auth/auth.service';
 
 describe('App', () => {
+  const canTransfer = signal(true);
   beforeEach(async () => {
+    canTransfer.set(true);
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter(routes)],
+      providers: [
+        provideRouter([]),
+        {
+          provide: AuthService,
+          useValue: {
+            authenticated: signal(true),
+            username: signal('alice'),
+            auditor: signal(false),
+            canTransfer,
+            error: signal(false),
+          },
+        },
+      ],
     }).compileComponents();
   });
-
-  it('renders the FinFlow shell and preview warning', async () => {
+  it('renders customer navigation', () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
-    await fixture.whenStable();
-    const element = fixture.nativeElement as HTMLElement;
-    expect(element.querySelector('.brand')?.textContent).toContain('FinFlow');
-    expect(element.querySelector('.notice')?.textContent).toContain('Development preview');
-    expect(element.querySelectorAll('nav a').length).toBe(4);
+    expect(fixture.nativeElement.querySelectorAll('nav a').length).toBe(4);
+  });
+  it('hides transfer navigation without permission', () => {
+    canTransfer.set(false);
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('nav a').length).toBe(2);
   });
 });

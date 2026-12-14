@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { AuthService } from '../../core/auth/auth.service';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -12,13 +13,15 @@ import { MatCardModule } from '@angular/material/card';
       <section class="balance-panel">
         <p>Available balance</p>
         <strong>—</strong>
-        <p>Sign-in and account integration pending</p>
+        <p>Account integration pending</p>
       </section>
       <mat-card appearance="outlined"
         ><mat-card-header><mat-card-title>Quick actions</mat-card-title></mat-card-header>
-        <mat-card-content class="actions"
-          ><a mat-flat-button routerLink="/transfers/new">New transfer</a
-          ><a mat-stroked-button routerLink="/accounts">View accounts</a></mat-card-content
+        <mat-card-content class="actions">
+          @if (auth.canTransfer()) {
+            <a mat-flat-button routerLink="/transfers/new">New transfer</a>
+          }
+          <a mat-stroked-button routerLink="/accounts">View accounts</a></mat-card-content
         >
       </mat-card>
     </div>
@@ -28,4 +31,6 @@ import { MatCardModule } from '@angular/material/card';
     </section>
   `,
 })
-export class Dashboard {}
+export class Dashboard {
+  protected readonly auth = inject(AuthService);
+}
