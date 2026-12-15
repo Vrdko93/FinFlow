@@ -2,34 +2,19 @@ import { Component, inject } from '@angular/core';
 import { AuthService } from '../../core/auth/auth.service';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
-
+import { Accounts } from '../accounts/accounts';
 @Component({
-  imports: [RouterLink, MatButtonModule, MatCardModule],
-  template: `
-    <h1>Overview</h1>
-    <p class="subtitle">Manage your accounts and transfers securely.</p>
-    <div class="panel-grid">
-      <section class="balance-panel">
-        <p>Available balance</p>
-        <strong>—</strong>
-        <p>Account integration pending</p>
-      </section>
-      <mat-card appearance="outlined"
-        ><mat-card-header><mat-card-title>Quick actions</mat-card-title></mat-card-header>
-        <mat-card-content class="actions">
-          @if (auth.canTransfer()) {
-            <a mat-flat-button routerLink="/transfers/new">New transfer</a>
-          }
-          <a mat-stroked-button routerLink="/accounts">View accounts</a></mat-card-content
-        >
-      </mat-card>
-    </div>
-    <section class="panel">
-      <h2>Account activity</h2>
-      <p>No live account data is available in this preview.</p>
+  imports: [RouterLink, MatButtonModule, Accounts],
+  template: `<h1>Overview</h1>
+    <p class="subtitle">Welcome, {{ auth.username() }}.</p>
+    <section class="panel" style="margin-bottom:24px">
+      <h2>Quick actions</h2>
+      @if (auth.canTransfer()) {
+        <a mat-flat-button routerLink="/transfers/new">New transfer</a>
+      }
+      <a mat-button routerLink="/accounts">View accounts</a>
     </section>
-  `,
+    <app-account-overview />`,
 })
 export class Dashboard {
   protected readonly auth = inject(AuthService);
