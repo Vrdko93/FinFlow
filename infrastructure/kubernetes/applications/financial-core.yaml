@@ -20,7 +20,7 @@ spec:
       automountServiceAccountToken: false
       containers:
       - name: financial-core
-        image: vrdko93/finflow-financial-core:build-27
+        image: vrdko93/finflow-financial-core:build-34
         imagePullPolicy: IfNotPresent
         ports:
         - name: http
